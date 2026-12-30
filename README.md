@@ -11,7 +11,13 @@
 
 ---
 
-> **Status:** The hosted deployment (`dev.gameshift.live`) is being taken down. See [Taking the Application Down](#taking-the-application-down). The code can still be run locally or redeployed from this repo.
+> **Status: the hosted demo at `dev.gameshift.live` is offline.** The URL no longer works.
+>
+> The app ran on always-on AWS infrastructure: a NAT gateway, an Application Load Balancer, three ECS Fargate services, a Kinesis stream, and a Lambda calling Bedrock. Most of these bill by the hour whether or not anyone is using the app, so a personal project with no traffic still cost tens of dollars a month. I shut the environment down on 2026-12-30 to stop that spending.
+>
+> Nothing about the project is broken. The full source, the Terraform that defines the infrastructure, and the CI/CD pipeline are all in this repo. You can:
+> - **Run it locally** in mock mode with no API key and no cloud cost. See [Run Locally After Takedown](#run-locally-after-takedown).
+> - **Redeploy it** to your own AWS account with Terraform. See [Taking the Application Down](#taking-the-application-down) for the steps to bring `dev` back.
 
 ---
 
