@@ -11,9 +11,7 @@
 
 ---
 
-This application is live at
-
-- https://dev.gameshift.live
+> **Status:** The hosted deployment (`dev.gameshift.live`) is being taken down. See [Taking the Application Down](#taking-the-application-down). The code can still be run locally or redeployed from this repo.
 
 ---
 
@@ -163,6 +161,35 @@ Trigger: push to main  OR  manual dispatch (select: dev | prod)
 
 ---
 
+## Taking the Application Down
+
+Run the teardown script for each environment (`dev` or `prod`):
+
+```bash
+./scripts/teardown.sh dev
+```
+
+It asks you to type the environment name, then:
+
+1. Deletes all images from the Producer, API, and Frontend ECR repositories
+2. Empties the `sports-tracker-<env>-lambda-artifacts` S3 bucket
+3. Runs `terraform destroy` with `environments/<env>.tfvars`, keeping the Cognito module so local login still works. Set `KEEP_COGNITO=false` to destroy it too.
+
+The `dev` environment was taken down this way on 2026-12-30. Only Cognito remains. `prod` was never deployed.
+
+To bring `dev` back: `terraform apply -var-file=environments/dev.tfvars`, then run `scripts/deploy.sh` (or the workflow) to push images and the Lambda JAR, and re-add the `push` trigger to `.github/workflows/deploy.yml`.
+
+Not removed by the script, so check these manually:
+
+- The Terraform state bucket `sports-tracker-terraform-state`
+- The `gameshift.live` Route53 hosted zone (about $0.50/month) and the domain registration
+- The three `sports-tracker/dev/*` Secrets Manager secrets (about $0.40/month each)
+- The Google OAuth client ID/secret in Secrets Manager (Terraform only reads them, so `destroy` leaves them) and the OAuth client in Google Cloud Console
+- The API-Sports key in Secrets Manager, if created outside Terraform, and the key itself on the API-Sports dashboard
+- GitHub Actions secrets and variables in the repository settings
+
+---
+
 ## Tech Stack
 
 | Layer | Technology | Version |
@@ -253,6 +280,10 @@ This starts:
 
 Press `Ctrl+C` to stop all services.
 
+### Run Locally After Takedown
+
+Only Cognito is left in AWS, so use mock mode. Mock mode needs no DynamoDB, Kinesis, Lambda or API-Sports key. Login still goes through the `sports-tracker-dev-user-pool` Cognito pool configured in `frontend/.env.local`, and `localhost:3000` is registered as an allowed callback. Live mode (`run-live.sh`) needs the DynamoDB tables and Kinesis stream, so it won't work until the infrastructure is recreated.
+
 ### Run in Mock Mode (No API Key Needed)
 
 ```bash
@@ -300,7 +331,8 @@ terraform apply -var-file=environments/dev.tfvars
 | `GET` | `/api/fixtures?sport=SOCCER` | List live fixtures for a sport |
 | `GET` | `/api/summaries/event/{eventId}` | Get AI commentary for a specific event |
 | `GET` | `/api/subscriptions/active` | List active SSE subscriptions |
-| `GET` | `/api/sports` | List available sport types |
+| `GET` | `/api/sports/active` | List sports that currently have live games (cached 5 min) |
+| `GET` | `/api/health` | Application health endpoint |
 | `POST` | `/api/tts/synthesize` | Convert text to speech via AWS Polly |
 | `GET` | `/actuator/health` | Health check (used by ALB) |
 

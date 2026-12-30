@@ -1,8 +1,8 @@
 name: Deploy
 
+# Automatic deploy on push is disabled: the dev environment was torn down.
+# Re-add `push: branches: [main]` after recreating the infrastructure.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       environment:
