@@ -84,3 +84,4 @@ infrastructure/modules/lambda/placeholder.zip
 # ─── Logs ─────────────────────────────────────────────────────
 *.log
 logs/
+instructions.txt
